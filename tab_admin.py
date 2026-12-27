@@ -4,43 +4,45 @@ from tkinter import messagebox, filedialog
 from datetime import datetime
 from database import SessionLocal
 from models import AppUser, Client
+
 ctk = __import__("customtkinter")
 
-PG_BIN_PATH = r"C:\Program Files\PostgreSQL\19\bin"
+PG_BIN = r"C:\Program Files\PostgreSQL\19\bin"
 for v in ["19", "18", "17", "16", "15"]:
-    p = f"C:\Program Files\PostgreSQL\\{v}\\bin"
+    p = f"C:\\Program Files\\PostgreSQL\\{v}\\bin"
     if os.path.exists(p):
-        PG_BIN_PATH = p
+        PG_BIN = p
         break
 
 def build_admin_ui(parent, create_tree_fn, reload_orders_fn):
     ctrl = ctk.CTkFrame(parent)
     ctrl.pack(fill="x", padx=10, pady=5)
+    cols = [("id", "ID", 60), ("login", "Ğ›Ğ¾Ğ³Ğ¸Ğ½", 180), ("role", "Ğ Ğ¾Ğ»ÑŒ", 180), ("blocked", "Ğ¡Ñ‚Ğ°Ñ‚ÑƒÑ Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²ĞºĞ¸", 180)]
+    tree = create_tree_fn(parent, cols)
 
-    cols = [("id", "ID", 60), ("login", "Ğ›Ğ¾Ğ³Ğ¸Ğ½", 180), ("role", "Ğ Ğ¾Ğ»ÑŒ", 180), ("blocked", "Ğ¡Ğ²Ğ°Ñ‚ÑƒÑ Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²ĞºĞ¸", 180)]
-    tree_users = create_tree_fn(parent, cols)
-
-    def load_users():
-        for r in tree_users.get_children(): tree_users.delete(r)
+    def load_u():
+        for r in tree.get_children():
+            tree.delete(r)
         db = SessionLocal()
         for u in db.query(AppUser).order_by(AppUser.id).all():
-            tree_users.insert("", "end", values=(u.id, u.username, u.role, "Ğ—ĞĞ‘Ğ›ĞĞšĞ˜Ğ ĞĞ’ĞĞ" if u.is_blocked else "ĞĞºÑ‚Ğ¸Ğ²ĞµĞ½"))
+            tree.insert("", "end", values=(u.id, u.username, u.role, "Ğ—ĞĞ‘Ğ›ĞĞšĞ˜Ğ ĞĞ’ĞĞ" if u.is_blocked else "ĞĞºÑ‚Ğ¸Ğ²ĞµĞ½"))
         db.close()
 
-    def toggle_block():
-        sel = tree_users.selection()
-        if not sel: return
-        uid = tree_users.item(sel[0],["values"][0]
+    def toggle_blk():
+        sel = tree.selection()
+        if not sel:
+            return
+        uid = tree.item(sel[0])["values"][0]
         db = SessionLocal()
         u = db.query(AppUser).filter(AppUser.id == uid).first()
         if u.username == "admin":
-            messagebox.showwarning("ĞÑˆĞ¸Ğ±ĞºĞ°", "ĞœĞµĞ»ÑŒĞ·Ñ Ğ·Ğ°Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ°Ğ´Ğ¼Ğ¸Ğ½Ğ¸ÑÑ‚Ñ€Ğ°Ñ‚Ğ¾Ñ€Ğ°!")
+            messagebox.showwarning("ĞÑˆĞ¸Ğ±ĞºĞ°", "ĞĞµĞ»ÑŒĞ·Ñ Ğ·Ğ°Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ°Ğ´Ğ¼Ğ¸Ğ½Ğ¸ÑÑ‚Ñ€Ğ°Ñ‚Ğ¾Ñ€Ğ°!")
             db.close()
             return
         u.is_blocked = not u.is_blocked
         db.commit()
         db.close()
-        load_users()
+        load_u()
 
     def test_restrict():
         db = SessionLocal()
@@ -50,29 +52,47 @@ def build_admin_ui(parent, create_tree_fn, reload_orders_fn):
             db.commit()
         except Exception:
             db.rollback()
-            messagebox.showinfo("Ğ¡ÑÑ‹Ğ»Ğ¾Ñ‡Ğ½Ğ°Ñ Ñ†ĞµĞ»Ğ¾ÑÑ‚Ğ½Ğ¾ÑÑ‚ÑŒ (ON DELETE RESTRICT)", "Ğ¡Ğ¸ÑÑ‚ĞµĞ¼Ğ° Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ¸Ğ»Ğ° ĞºĞ»Ğ¸ĞµĞ½Ñ‚Ğ° Ğ¾Ñ‚ ÑƒĞ´Ğ°Ğ»ĞµĞ½Ğ¸Ñ: ÑƒĞ½Ğµ ĞµÑÑ‚ÑŒ Ğ·Ğ°Ñ€ĞµĞ³Ğ¸ÑÑ‚Ñ€Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ²Ğ° Ğ¸ Ğ·Ğ°ĞºĞ°Ğ·Ñ‹!")
+            messagebox.showinfo(
+                "Ğ¡ÑÑ‹Ğ»Ğ¾Ñ‡Ğ½Ğ°Ñ Ñ†ĞµĞ»Ğ¾ÑÑ‚Ğ½Ğ¾ÑÑ‚ÑŒ (RESTRICT)",
+                "Ğ¡Ğ¸ÑÑ‚ĞµĞ¼Ğ° Ğ·Ğ°Ğ¿Ñ€ĞµÑ‚Ğ¸Ğ»Ğ° ÑƒĞ´Ğ°Ğ»ĞµĞ½Ğ¸Ğµ ĞºĞ»Ğ¸ĞµĞ½Ñ‚Ğ°: Ñƒ Ğ½ĞµĞ³Ğ¾ ĞµÑÑ‚ÑŒ Ğ·Ğ°Ñ€ĞµĞ³Ğ¸ÑÑ‚Ñ€Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ²Ğ° Ğ¸ Ğ·Ğ°ĞºĞ°Ğ·Ñ‹!"
+            )
         finally:
             db.close()
 
-    def backup_db():
+    def backup():
         os.makedirs("backups", exist_ok=True)
-        fname = f"backups/backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.dump"
-        pg_dump_exe = os.path.join(PG_BIN_PATH, "pg_dump.exe")
+        fn = f"backups/backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.dump"
         env = os.environ.copy()
         env["PGPASSWORD"] = os.getenv("PG_PASSWORD", "1234")
         try:
-            subprocess.run([pg_dump_exe, "-U", "postgres", "-h", "localhost", "-F", "c", "-f", fname, "service_center_db"], env=env, check=True)
-            now = datetime.now().timestamp()
-            for f in os.listdir("backups"):
-                fp = os.path.join("backups", f)
-                if os.path.isfile(fp) and now - os.path.getmtime(fp) > 7 * 86400:
-                    os.remove(fp)
-            with open("backups/backup_log.txt", "a", encoding="utf-8") as log:
-                log.write(f"[{datetime.now()}] SUCCESS: {fname}\n")
-            messagebox.showinfo("Ğ ĞµĞ·ĞµÑ€Ğ²Ğ½Ğ¾Ğµ ĞºĞ¾Ğ¿Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ", f"Ğ‘ÑĞºĞ°Ğ¿ ÑĞ¾Ğ·Ğ´Ğ°Ğ½:\n{fname}")
+            subprocess.run(
+                [os.path.join(PG_BIN, "pg_dump.exe"), "-U", "postgres", "-h", "localhost", "-F", "c", "-f", fn, "service_center_db"],
+                env=env, check=True
+            )
+            with open("backups/backup_log.txt", "a", encoding="utf-8") as f:
+                f.write(f"[{datetime.now()}] OK: {fn}\n")
+            messagebox.showinfo("Ğ ĞµĞ·ĞµÑ€Ğ²Ğ½Ğ¾Ğµ ĞºĞ¾Ğ¿Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ", f"Ğ‘ÑĞºĞ°Ğ¿ ÑƒÑĞ¿ĞµÑˆĞ½Ğ¾ ÑĞ¾Ğ·Ğ´Ğ°Ğ½:\n{fn}")
         except Exception as e:
-            with open("backups/backup_log.txt", "a", encoding="utf-8") as log:
-                log.w&—FR†b%·¶FFWF–ÖRææ÷r‚—ÕÒU%$õ#¢¶WÕÆâ"¢ÖW76vV&÷‚ç6†÷vW'&÷"‚-	í­uöGV×"Âb-	ÍR=M½íÂí}M-Âİ­ó¢¶WÒ" ¢FVb&W7F÷&UöF"‚“ ¢F‚Òf–ÆVF–Æöræ6¶÷Væf–ÆVæÖR†–æ—F–ÆF—#Ò&&6·W2"Âf–ÆWG—W3Õ²‚$&6·Wf–ÆW2"Â"¢æGV×"•Ò¢–bæ÷BFƒ¢&WGW&à¢u÷&W7F÷&UöW†RÒ÷2çF‚æ¦ö–â…uô$”åõD‚Â'u÷&W7F÷&RæW†R"¢VçbÒ÷2æVçf—&öâæ6÷’‚¢Vçe²%u55tõ$B%ÒÒ÷2ævWFVçb‚%uõ55tõ$B"Â##3B"¢G'“ ¢7V'&ö6W72ç'Vâ…·u÷&W7F÷&UöW†RÂ"ÕR"Â'÷7Fw&W2"Â"Ö‚"Â&Æö6Æ†÷7B"Â"ÒÖ6ÆVâ"Â"ÒÖ–bÖW†—7G2"Â"ÖB"Â'6W'f–6Uö6VçFW%öF""ÂF…ÒÂVçcÖVçbÂ6†V6³ÕG'VR¢&VÆöEö÷&FW'5öfâ‚¢ÖW76vV&÷‚ç6†÷v–æfò‚-	-í-İí-½]İR		B"Â-	}Mİİ½R=ı]İâ-í-İí-½]İr]}]-İí’­íı‚"¢W†6WBW†6WF–öâ2S ¢ÖW76vV&÷‚ç6†÷vW'&÷"‚-	í­u÷&W7F÷&R"Âb-	í­-í-İí-½]İó¢¶WÒ" ¢7F²ä5F´'WGFöâ†7G&ÂÂFW‡CÒ-	}½í­í--Âò
-}½í­í--Â"Âfuö6öÆ÷#Ò"6#33“3’"Â6öÖÖæC×FövvÆUö&Æö6²’ç6²‡6–FSÒ&ÆVgB"ÂGƒÓRÂG“Ó‚¢7F²ä5F´'WGFöâ†7G&ÂÂFW‡CÒ-
-=M½-Â}ı‚­½]İ-„ôâDTÄUDR’"Â6öÖÖæC×FW7E÷&W7G&–7B’ç6²‡6–FSÒ&ÆVgB"ÂGƒÓRÂG“Ó‚¢7F²ä5F´'WGFöâ†7G&ÂÂFW‡CÒ-
-í}M-Âİ­ò‡uöGV×’"Âfuö6öÆ÷#Ò"3cS3†B"Â6öÖÖæCÖ&6·WöF"’ç6²‡6–FSÒ'&–v‡B"ÂGƒÓRÂG“Ó‚¢7F²ä5F´'WGFöâ†7G&ÂÂFW‡CÒ-	-í-İí--Â‡u÷&W7F÷&R’"Âfuö6öÆ÷#Ò"3&SvC3""Â6öÖÖæC×&W7F÷&UöF"’ç6²‡6–FSÒ'&–v‡B"ÂGƒÓRÂG“Ó‚¢ÆöE÷W6W'2‚ 
+            messagebox.showerror("ĞÑˆĞ¸Ğ±ĞºĞ° pg_dump", str(e))
+
+    def restore():
+        path = filedialog.askopenfilename(initialdir="backups", filetypes=[("Backup", "*.dump")])
+        if not path:
+            return
+        env = os.environ.copy()
+        env["PGPASSWORD"] = os.getenv("PG_PASSWORD", "1234")
+        try:
+            subprocess.run(
+                [os.path.join(PG_BIN, "pg_restore.exe"), "-U", "postgres", "-h", "localhost", "--clean", "--if-exists", "-d", "service_center_db", path],
+                env=env, check=True
+            )
+            reload_orders_fn()
+            messagebox.showinfo("Ğ’Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ", "Ğ‘Ğ°Ğ·Ğ° Ğ´Ğ°Ğ½Ğ½Ñ‹Ñ… ÑƒÑĞ¿ĞµÑˆĞ½Ğ¾ Ğ²Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ° Ğ¸Ğ· Ğ±ÑĞºĞ°Ğ¿Ğ°!")
+        except Exception as e:
+            messagebox.showerror("ĞÑˆĞ¸Ğ±ĞºĞ° pg_restore", str(e))
+
+    ctk.CTkButton(ctrl, text="Ğ‘Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ / Ğ Ğ°Ğ·Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ", fg_color="#b33939", command=toggle_blk).pack(side="left", padx=5, pady=8)
+    ctk.CTkButton(ctrl, text="Ğ¢ĞµÑÑ‚ ÑƒĞ´Ğ°Ğ»ĞµĞ½Ğ¸Ñ ĞºĞ»Ğ¸ĞµĞ½Ñ‚Ğ° (RESTRICT)", command=test_restrict).pack(side="left", padx=5, pady=8)
+    ctk.CTkButton(ctrl, text="Ğ¡Ğ¾Ğ·Ğ´Ğ°Ñ‚ÑŒ Ğ±ÑĞºĞ°Ğ¿ (pg_dump)", fg_color="#1f538d", command=backup).pack(side="right", padx=5, pady=8)
+    ctk.CTkButton(ctrl, text="Ğ’Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ (pg_restore)", fg_color="#2e7d32", command=restore).pack(side="right", padx=5, pady=8)
+    load_u()
